@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>仲裁费计算</title>
+    <!-- 简化外部资源引入，提高加载速度 -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        // 精简Tailwind配置
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e40af',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-6 max-w-md">
+        <!-- 标题区域 -->
+        <header class="text-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800">仲裁费计算</h1>
+        </header>
+
+        <!-- 计算器主体 -->
+        <main class="bg-white rounded-xl shadow-sm p-5 mb-6">
+            <div class="mb-5">
+                <label for="disputeAmount" class="block text-gray-700 text-base font-medium mb-2">争议金额（人民币）：</label>
+                <!-- 移除箭头按钮，仅保留输入框 -->
+                <input 
+                    type="number" 
+                    id="disputeAmount" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-primary" 
+                    placeholder="请输入金额" 
+                    min="0" 
+                    value="0"
+                >
+                <p class="text-xs text-gray-500 mt-1">支持键盘上下箭头调整金额</p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-gray-700 text-base font-medium mb-2">案件受理费（人民币）：</label>
+                <div class="bg-gray-50 border border-gray-300 rounded px-4 py-2 text-xl font-bold text-primary" id="feeResult">¥0.00</div>
+            </div>
+
+            <p class="text-red-600 text-center text-sm font-medium">仅供参考，计算结果以立案室的计算为准</p>
+        </main>
+
+        <!-- 收费标准说明 - 使用折叠面板节省空间 -->
+        <section class="bg-white rounded-xl shadow-sm overflow-hidden text-gray-700 text-sm">
+            <div id="standardsHeader" class="p-4 font-medium flex justify-between items-center cursor-pointer bg-gray-50">
+                <span>仲裁费收费标准</span>
+                <i id="standardsToggle" class="fa fa-chevron-down transition-transform duration-300"></i>
+            </div>
+            <div id="standardsContent" class="p-4 hidden">
+                <p class="mb-3">当事人申请仲裁，应当向本会预交仲裁费。仲裁费包括案件受理费和案件处理费。</p>
+                
+                <p class="mb-2 font-medium">根据吉省价收（2017）133号文，本会案件受理费收取标准如下：</p>
+                
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>1000元以下：68元</li>
+                    <li>1001元至50000元：按3.85%交纳</li>
+                    <li>50001元至100000元：按3%交纳</li>
+                    <li>100001元至200000元：按2.14%交纳</li>
+                    <li>200001元至500000元：按1.28%交纳</li>
+                    <li>500001元至1000000元：按0.64%交纳</li>
+                    <li>1000001元以上的部分：按0.3%交纳</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // 页面加载完成后立即执行
+        document.addEventListener('DOMContentLoaded', () => {
+            // 获取DOM元素
+            const amountInput = document.getElementById('disputeAmount');
+            const feeResult = document.getElementById('feeResult');
+            const standardsHeader = document.getElementById('standardsHeader');
+            const standardsContent = document.getElementById('standardsContent');
+            const standardsToggle = document.getElementById('standardsToggle');
+            
+            // 收费标准折叠面板
+            standardsHeader.addEventListener('click', () => {
+                standardsContent.classList.toggle('hidden');
+                standardsToggle.classList.toggle('rotate-180');
+            });
+
+            // 计算仲裁费的函数
+            function calculateFee(amount) {
+                let fee = 0;
+                
+                if (amount <= 1000) {
+                    fee = 68;
+                } else if (amount <= 50000) {
+                    fee = amount * 0.0385;
+                } else if (amount <= 100000) {
+                    fee = 50000 * 0.0385 + (amount - 50000) * 0.03;
+                } else if (amount <= 200000) {
+                    fee = 50000 * 0.0385 + 50000 * 0.03 + (amount - 100000) * 0.0214;
+                } else if (amount <= 500000) {
+                    fee = 50000 * 0.0385 + 50000 * 0.03 + 100000 * 0.0214 + (amount - 200000) * 0.0128;
+                } else if (amount <= 1000000) {
+                    fee = 50000 * 0.0385 + 50000 * 0.03 + 100000 * 0.0214 + 300000 * 0.0128 + (amount - 500000) * 0.0064;
+                } else {
+                    fee = 50000 * 0.0385 + 50000 * 0.03 + 100000 * 0.0214 + 300000 * 0.0128 + 500000 * 0.0064 + (amount - 1000000) * 0.003;
+                }
+                
+                return Math.round(fee * 100) / 100;
+            }
+
+            // 更新显示结果
+            function updateResult() {
+                const amount = parseFloat(amountInput.value) || 0;
+                const fee = calculateFee(amount);
+                feeResult.textContent = `¥${fee.toFixed(2)}`;
+            }
+
+            // 调整金额的步长
+            function getStep(amount) {
+                if (amount < 1000) return 100;
+                if (amount < 10000) return 500;
+                if (amount < 100000) return 1000;
+                if (amount < 1000000) return 10000;
+                return 100000;
+            }
+
+            // 输入框变化时更新结果
+            amountInput.addEventListener('input', updateResult);
+
+            // 支持键盘上下箭头调整金额
+            amountInput.addEventListener('keydown', (e) => {
+                const current = parseFloat(amountInput.value) || 0;
+                const step = getStep(current);
+                
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    amountInput.value = (current + step).toString();
+                    updateResult();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    const newValue = Math.max(0, current - step);
+                    amountInput.value = newValue.toString();
+                    updateResult();
+                }
+            });
+
+            // 初始计算
+            updateResult();
+
+            // 自动聚焦到输入框
+            amountInput.focus();
+        });
+    </script>
+</body>
+</html>
+    
